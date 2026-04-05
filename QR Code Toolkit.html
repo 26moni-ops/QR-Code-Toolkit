@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>QR Code Toolkit</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr/dist/jsQR.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap');
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #c3ecf0, #eff9f0);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+      min-height: 100vh;
+    }
+
+    h1 {
+      font-size: 2.8em;
+      color: #333;
+      margin-bottom: 30px;
+      text-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+    }
+
+    section {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(10px);
+      margin: 20px 0;
+      padding: 30px 20px;
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      width: 100%;
+      max-width: 500px;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      position: relative;
+    }
+
+    section:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 30px rgba(0,0,0,0.25);
+    }
+
+    section h2 {
+      font-size: 1.6em;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #111;
+    }
+
+    input, textarea, select, button {
+      width: 90%;
+      max-width: 400px;
+      margin: 10px auto;
+      padding: 12px 15px;
+      font-size: 16px;
+      border: 2px solid #ddd;
+      border-radius: 12px;
+      transition: all 0.3s ease;
+      display: block;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: #3b82f6;
+      outline: none;
+    }
+
+    button {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      margin-top: 10px;
+      transition: background 0.3s ease, transform 0.2s ease;
+      border-radius: 12px;
+    }
+
+    button:hover {
+      background: #2563eb;
+      transform: scale(1.05);
+    }
+
+    canvas, video {
+      margin-top: 20px;
+      max-width: 250px;
+      border-radius: 15px;
+      border: 2px solid #ddd;
+    }
+
+    #bulkOutput canvas {
+      margin: 10px;
+      border-radius: 12px;
+      transition: transform 0.3s ease;
+    }
+
+    #bulkOutput canvas:hover {
+      transform: scale(1.1);
+    }
+
+    /* Icon styling */
+    i {
+      color: #3b82f6;
+    }
+  </style>
+</head>
+<body>
+  <h1><i class="fa-solid fa-qrcode"></i> QR Code Toolkit</h1>
+
+  <!-- Generate QR Code -->
+  <section>
+    <h2><i class="fa-solid fa-plus"></i> Generate QR Code</h2>
+    <input type="text" id="qrInput" placeholder="Enter text, URL, or phone number">
+    <button onclick="generateQR()"><i class="fa-solid fa-qrcode"></i> Generate</button>
+    <button onclick="downloadQR()"><i class="fa-solid fa-download"></i> Save Image</button>
+    <canvas id="qrCanvas"></canvas>
+  </section>
+
+  <!-- Scan QR Code -->
+  <section>
+    <h2><i class="fa-solid fa-camera"></i> Start Scan</h2>
+    <button onclick="startScan()"><i class="fa-solid fa-video"></i> Start Camera</button>
+    <input type="file" accept="image/*" onchange="scanImage(event)">
+    <video id="video" width="300" height="200" autoplay></video>
+    <p id="scanResult"></p>
+  </section>
+
+  <!-- Wi-Fi QR Code -->
+  <section>
+    <h2><i class="fa-solid fa-wifi"></i> Wi-Fi QR Code</h2>
+    <input type="text" id="ssid" placeholder="SSID">
+    <input type="text" id="password" placeholder="Password">
+    <select id="encryption">
+      <option value="WPA">WPA</option>
+      <option value="WEP">WEP</option>
+      <option value="">None</option>
+    </select>
+    <button onclick="generateWiFiQR()"><i class="fa-solid fa-qrcode"></i> Generate Wi-Fi QR</button>
+    <button onclick="downloadWiFiQR()"><i class="fa-solid fa-download"></i> Save Image</button>
+    <canvas id="wifiCanvas"></canvas>
+  </section>
+
+  <!-- vCard QR Code -->
+  <section>
+    <h2><i class="fa-solid fa-address-card"></i> vCard QR Code</h2>
+    <input type="text" id="vName" placeholder="Full Name">
+    <input type="text" id="vPhone" placeholder="Phone">
+    <input type="email" id="vEmail" placeholder="Email">
+    <input type="text" id="vCompany" placeholder="Company">
+    <input type="text" id="vWebsite" placeholder="Website">
+    <button onclick="generateVCardQR()"><i class="fa-solid fa-qrcode"></i> Generate vCard QR</button>
+    <button onclick="downloadVCardQR()"><i class="fa-solid fa-download"></i> Save Image</button>
+    <canvas id="vcardCanvas"></canvas>
+  </section>
+
+  <!-- Bulk QR Generator -->
+  <section>
+    <h2><i class="fa-solid fa-layer-group"></i> Bulk QR Generator</h2>
+    <textarea id="bulkInput" rows="4" placeholder="Enter comma-separated values"></textarea>
+    <button onclick="generateBulkQR()"><i class="fa-solid fa-qrcode"></i> Generate Bulk QR Codes</button>
+    <div id="bulkOutput" style="display:flex; flex-wrap: wrap; justify-content: center;"></div>
+  </section>
+
+  <script>
+    function generateQR() {
+      const canvas = document.getElementById('qrCanvas');
+      const text = document.getElementById('qrInput').value;
+      QRCode.toCanvas(canvas, text, { width: 200 });
+    }
+
+    function downloadQR() {
+      const canvas = document.getElementById('qrCanvas');
+      const link = document.createElement('a');
+      link.download = 'qr-code.png';
+      link.href = canvas.toDataURL();
+      link.click();
+    }
+
+    async function startScan() {
+      const video = document.getElementById('video');
+      const result = document.getElementById('scanResult');
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      video.srcObject = stream;
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+
+      const scanLoop = () => {
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const code = jsQR(imageData.data, canvas.width, canvas.height);
+          if (code) {
+            result.textContent = "Scanned: " + code.data;
+            stream.getTracks().forEach(track => track.stop());
+            return;
+          }
+        }
+        requestAnimationFrame(scanLoop);
+      };
+      scanLoop();
+    }
+
+    function scanImage(event) {
+      const file = event.target.files[0];
+      const reader = new FileReader();
+      reader.onload = function () {
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          ctx.drawImage(img, 0, 0);
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const code = jsQR(imageData.data, canvas.width, canvas.height);
+          document.getElementById('scanResult').textContent = code ? "Scanned: " + code.data : "No QR code found.";
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function generateWiFiQR() {
+      const ssid = document.getElementById('ssid').value;
+      const password = document.getElementById('password').value;
+      const encryption = document.getElementById('encryption').value;
+      const wifiString = `WIFI:T:${encryption};S:${ssid};P:${password};;`;
+      QRCode.toCanvas(document.getElementById('wifiCanvas'), wifiString, { width: 200 });
+    }
+
+    function downloadWiFiQR() {
+      const canvas = document.getElementById('wifiCanvas');
+      const link = document.createElement('a');
+      link.download = 'wifi-qr.png';
+      link.href = canvas.toDataURL();
+      link.click();
+    }
+
+    function generateVCardQR() {
+      const name = document.getElementById('vName').value;
+      const phone = document.getElementById('vPhone').value;
+      const email = document.getElementById('vEmail').value;
+      const company = document.getElementById('vCompany').value;
+      const website = document.getElementById('vWebsite').value;
+
+      const vcard = `
+BEGIN:VCARD
+VERSION:3.0
+FN:${name}
+ORG:${company}
+TEL:${phone}
+EMAIL:${email}
+URL:${website}
+END:VCARD
+      `.trim();
+
+      QRCode.toCanvas(document.getElementById('vcardCanvas'), vcard, { width: 200 });
+    }
+
+    function downloadVCardQR() {
+      const canvas = document.getElementById('vcardCanvas');
+      const link = document.createElement('a');
+      link.download = 'vcard-qr.png';
+      link.href = canvas.toDataURL();
+      link.click();
+    }
+
+    function generateBulkQR() {
+      const values = document.getElementById('bulkInput').value.split(',');
+      const container = document.getElementById('bulkOutput');
+      container.innerHTML = '';
+      values.forEach((val) => {
+        const canvas = document.createElement('canvas');
+        QRCode.toCanvas(canvas, val.trim(), { width: 150 });
+        container.appendChild(canvas);
+      });
+    }
+  </script>
+</body>
+</html>
